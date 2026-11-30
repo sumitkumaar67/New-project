@@ -2,6 +2,11 @@ import express from "express";
 import helmet from "helmet";
 import cors from "cors";
 import morgan from "morgan";
+import authRoute from "./routes/authRoute.js";
+import { rateLimit } from 'express-rate-limit'
+
+
+
 
 const app = express();
 app.use(helmet());
@@ -18,5 +23,7 @@ app.get("/api/health",(req,res)=>{
 app.get("/",(req,res)=>{
     res.send("Hare Krishna, Hare Krishna, Krishna Krishna Hare Hare , Hare Rama Hare Rama , Rama Rama Hare Hare ");
 })
+
+app.use("/api/auth", authRoute);
 
 export default app;
