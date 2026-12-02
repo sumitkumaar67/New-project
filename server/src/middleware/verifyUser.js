@@ -2,7 +2,6 @@ import jwt from "jsonwebtoken";
 import User from "../models/users.js";
 
 export const requireAuth = async (req, res, next) => {
-  try {
     const token = req.headers.authorization?.startsWith("Bearer ")
       ? req.headers.authorization.slice(7)
       : null;
@@ -26,11 +25,35 @@ export const requireAuth = async (req, res, next) => {
 
     req.user = user;
     next();
-  } catch {
-    return res.status(401).json({
-      success: false,
-      message: "Authentication required",
-    });
-  }
+  
 };
 
+export const requireAdmin = async (req,res)=>{
+    if(req.user.role != "admin"){
+      return res.status(401).json({
+        success:false,
+        message:"Only to permitted to Admin",
+      });
+    }
+    next();
+
+}
+;
+
+
+
+export const requireApprovedMentorOrAdmin = (req, res, next) => {
+  const isAdmin = req.user.role === "admin";
+
+  const isApprovedMentor =
+    req.user.role === "mentor" && req.user.isApproved;
+
+  if (!isAdmin && !isApprovedMentor) {
+    return res.status(403).json({
+      success: false,
+      message: "Only admins or approved mentors can add resources",
+    });
+  }
+
+  next();
+};

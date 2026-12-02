@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import Subject from "./subject";
+import Subject from "./subject.js";
 
 const chapterSchema = new mongoose.Schema(
   {

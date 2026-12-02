@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import Chapter from "./chapter";
-import User from "./users";
+import Chapter from "./chapter.js";
+import User from "./users.js";
 
 const resourceSchema = new mongoose.Schema(
   {
