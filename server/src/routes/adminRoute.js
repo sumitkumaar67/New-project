@@ -10,9 +10,12 @@ import {
   deleteChapter,
   deleteExam,
   deleteSubject,
+  addResource,
+  updateResource,
+  deleteResource,
 } from "../controllers/adminController.js";
 import { requireAuth, requireAdmin,requireApprovedMentorOrAdmin } from "../middleware/verifyUser.js";
-import { objectIdSchema, validateParams,validateResource,resouceSchema } from "../validators/contentValidator.js";
+import { objectIdSchema, validateParams,validateResource,resourceSchema } from "../validators/contentValidator.js";
 
 const router = express.Router();
 
