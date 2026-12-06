@@ -85,5 +85,98 @@ export const validateParams = (schema)=>(req,res,next)=> {
     });
   };
   req.params = value;
-  next();code
+  next();
 }
+
+const googleDriveUrl = Joi.string()
+  .uri({ scheme: ["https"] })
+  .custom((value, helpers) => {
+    const hostname = new URL(value).hostname.toLowerCase();
+
+    const allowedHosts = [
+      "drive.google.com",
+      "docs.google.com",
+    ];
+
+    if (!allowedHosts.includes(hostname)) {
+      return helpers.error("any.invalid");
+    }
+
+    return value;
+  })
+  .messages({
+    "any.invalid":
+      "Library URL must be an HTTPS Google Drive or Google Docs link",
+  })
+  .required();
+
+export const noticeSchema = Joi.object({
+  title: Joi.string()
+    .trim()
+    .min(1)
+    .required(),
+
+  message: Joi.string()
+    .trim()
+    .min(1)
+    .required(),
+
+  image: Joi.object({
+    url: Joi.string()
+      .uri({ scheme: ["https"] })
+      .required(),
+
+    publicId: Joi.string()
+      .trim()
+      .required(),
+
+    fileName: Joi.string()
+      .trim()
+      .allow("")
+      .default(""),
+  }).optional(),
+});
+
+export const libraryItemSchema = Joi.object({
+  title: Joi.string()
+    .trim()
+    .min(1)
+    .required(),
+
+  url: googleDriveUrl,
+
+  description: Joi.string()
+    .trim()
+    .allow("")
+    .default(""),
+
+  tags: Joi.array()
+    .items(
+      Joi.string()
+        .trim()
+        .lowercase()
+        .min(1)
+    )
+    .min(1)
+    .unique()
+    .required(),
+
+  order: Joi.number()
+    .integer()
+    .min(0)
+    .default(0),
+});
+
+export const validateBody = (schema) => (req, res, next) => {
+  const { error, value } = schema.validate(req.body);
+
+  if (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.details[0].message,
+    });
+  }
+
+  req.body = value;
+  next();
+};

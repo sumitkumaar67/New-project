@@ -23,6 +23,13 @@ export const requireAuth = async (req, res, next) => {
       });
     }
 
+    if(user.role === "student" && user.isApproved===false){
+      return res.status(400).json({
+        success:false,
+        message:"Sorry suspicious activity detected so we have currently kept your account in hold"
+      });
+    };
+
     req.user = user;
     next();
   
@@ -57,3 +64,5 @@ export const requireApprovedMentorOrAdmin = (req, res, next) => {
 
   next();
 };
+
+

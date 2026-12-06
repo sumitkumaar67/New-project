@@ -3,6 +3,13 @@ import Resource from "../models/resource.js";
 import Exam from "../models/Exam.js"
 import Subject from "../models/subject.js"
 import mongoose from "mongoose";
+import Notice from "../models/notice.js";
+import LibraryItem from "../models/library.js"
+import { deleteCloudinaryImage } from "../utilis/imageHelper.js";
+import User from "../models/users.js";
+import MentorProfile from "../models/mentorProfile.js";
+import StudentProfile from "../models/studentProfile.js";
+import ConnectionRequest from "../models/connectionRequest.js";
 
 export const addExam = async (req, res) => {
   const { name, description, order } = req.body;
@@ -588,5 +595,471 @@ export const deleteResource = async (req, res) => {
   return res.status(200).json({
     success: true,
     message: "Resource deleted successfully",
+  });
+};
+
+
+
+// CRUD on notice and library items
+
+const canManage = (item, user) => {
+  return (
+    user.role === "admin" ||
+    item.addedBy.equals(user._id)
+  );
+};
+
+export const addNotice = async (req, res) => {
+  const { title, message } = req.body;
+  const noticeData = {
+    title,
+    message,
+    createdBy: req.user._id,
+  };
+
+  if (req.file) {
+    noticeData.image = {
+      url: req.file.url,
+      publicId: req.file.publicId,
+      fileName: req.file.fileName,
+    };
+  }
+  const newNotice = await Notice.create(noticeData);
+  return res.status(201).json({
+    success: true,
+    data: newNotice,
+    message: "New notice added successfully",
+  });
+};
+
+export const updateNotice = async (req, res) => {
+  const { id } = req.params;
+  const { title, message } = req.body;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid notice id",
+    });
+  }
+
+  const notice = await Notice.findById(id);
+
+  if (!notice) {
+    return res.status(404).json({
+      success: false,
+      message: "Notice not found",
+    });
+  }
+
+  const updateData = {
+    title,
+    message,
+  };
+
+  if (req.file) {
+    updateData.image = {
+      url: req.file.url,
+      publicId: req.file.publicId,
+      fileName: req.file.fileName,
+    };
+  }
+
+  const updatedNotice = await Notice.findByIdAndUpdate(
+    id,
+    { $set: updateData },
+    { new: true, runValidators: true }
+  );
+
+  if (req.file && notice.image?.publicId) {
+    await deleteCloudinaryImage(notice.image.publicId);
+  }
+
+  return res.status(200).json({
+    success: true,
+    data: updatedNotice,
+    message: "Notice updated successfully",
+  });
+};
+
+export const deleteNotice = async (req, res) => {
+  const { id } = req.params;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid notice id",
+    });
+  };
+
+  let notice = await Notice.findById(id);
+  if (!req.user.role === "admin" && !notice.createdBy.equals(req.user._id)) {
+    return res.status(403).json({
+      success: false,
+      message: "You are not allowed to delete this Notice",
+    });
+  }
+
+  const deletedNotice = await Notice.findByIdAndDelete(id);
+
+  if (!deletedNotice) {
+    return res.status(404).json({
+      success: false,
+      message: "Notice not found",
+    });
+  }
+
+  await deleteCloudinaryImage(deletedNotice.image?.publicId);
+
+  return res.status(200).json({
+    success: true,
+    message: "Notice deleted successfully",
+  });
+};
+
+
+
+export const addLibraryItem = async (req, res) => {
+  const { title, url, description, tags, order } = req.body;
+
+  const libraryItem = await LibraryItem.create({
+    title,
+    url,
+    description,
+    tags,
+    order,
+    addedBy: req.user._id,
+  });
+
+  return res.status(201).json({
+    success: true,
+    data: libraryItem,
+    message: "Library item added successfully",
+  });
+};
+
+export const updateLibraryItem = async (req, res) => {
+  const { id } = req.params;
+  const { title, url, description, tags, order } = req.body;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid library item id",
+    });
+  }
+
+  const libraryItem = await LibraryItem.findById(id);
+
+  if (!libraryItem) {
+    return res.status(404).json({
+      success: false,
+      message: "Library item not found",
+    });
+  }
+
+  if (!canManageLibraryItem(libraryItem, req.user)) {
+    return res.status(403).json({
+      success: false,
+      message: "You are not allowed to edit this library item",
+    });
+  }
+
+  const updatedLibraryItem = await LibraryItem.findByIdAndUpdate(
+    id,
+    {
+      $set: {
+        title,
+        url,
+        description,
+        tags,
+        order,
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    }
+  );
+
+  return res.status(200).json({
+    success: true,
+    data: updatedLibraryItem,
+    message: "Library item updated successfully",
+  });
+};
+
+export const deleteLibraryItem = async (req, res) => {
+  const { id } = req.params;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid library item id",
+    });
+  }
+
+  const libraryItem = await LibraryItem.findById(id);
+
+  if (!libraryItem) {
+    return res.status(404).json({
+      success: false,
+      message: "Library item not found",
+    });
+  }
+
+  if (!canManage(libraryItem, req.user)) {
+    return res.status(403).json({
+      success: false,
+      message: "You are not allowed to delete this library item",
+    });
+  }
+
+  await LibraryItem.findByIdAndDelete(id);
+
+  return res.status(200).json({
+    success: true,
+    message: "Library item deleted successfully",
+  });
+};
+
+//mentors management
+
+export const listAllNotApprovedMentors = async (req, res) => {
+  let mentors = await User.find({
+    role: "mentor",
+    isApproved: false,
+  });
+  return res.status(200).json({
+    success: true,
+    message: "All the not apporved Mentors",
+    data: mentors,
+  });
+};
+
+export const approveMentor = async (req, res) => {
+  let { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: "Invalid mentor id" });
+  }
+  let mentor = await User.findById(id);
+  if (!mentor || mentor.role !== "mentor") {
+    return res.status(404).json({ success: false, message: "Mentor not found" });
+  }
+  let updatedData = await User.findByIdAndUpdate(
+    id,
+    {
+      $set: {
+        isApproved: true,
+      },
+    },
+    { new: true }
+  );
+
+  return res.status(201).json({
+    success: true,
+    data: updatedData,
+  });
+};
+
+export const removeMentor = async (req, res) => {
+  let { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: "Invalid mentor id" });
+  }
+  let mentor = await User.findById(id);
+  if (!mentor || mentor.role !== "mentor") {
+    return res.status(404).json({ success: false, message: "Mentor not found" });
+  }
+  await User.findByIdAndDelete(id);
+  return res.status(201).json({
+    success: true,
+    message: "Mentor request deleted successfully",
+  });
+};
+
+export const removeMentorApproval = async (req, res) => {
+  let { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: "Invalid mentor id" });
+  }
+  let mentor = await User.findById(id);
+  if (!mentor || mentor.role !== "mentor") {
+    return res.status(404).json({ success: false, message: "Mentor not found" });
+  }
+  let mentorData = await User.findByIdAndUpdate(
+    id,
+    {
+      $set: {
+        isApproved: false,
+      },
+    },
+    { new: true }
+  );
+  return res.status(201).json({
+    success: true,
+    message: "Approval Removed",
+    data: mentorData,
+  });
+};
+
+export const blockStudent = async (req, res) => {
+  let { id } = req.params;
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: "Invalid student id" });
+  }
+  let student = await User.findById(id);
+  if (!student || student.role !== "student") {
+    return res.status(404).json({ success: false, message: "Student not found" });
+  }
+
+  let studentData = await User.findByIdAndUpdate(
+    id,
+    {
+      $set: {
+        isApproved: false,
+      },
+    },
+    { new: true }
+  );
+
+  return res.status(201).json({
+    success: true,
+    message: "Student Blocked Successfully",
+    data: studentData,
+  });
+};
+
+export const listAllMentors = async (req, res) => {
+  const mentors = await User.find({
+    role: "mentor",
+    isApproved: true,
+  }).sort({ createdAt: -1 });
+
+  return res.status(200).json({
+    success: true,
+    message: "All approved mentors fetched successfully",
+    data: mentors,
+  });
+};
+
+export const listAllStudents = async (req, res) => {
+  const students = await User.find({
+    role: "student",
+    isApproved: true,
+  }).sort({ createdAt: -1 });
+
+  return res.status(200).json({
+    success: true,
+    message: "All approved students fetched successfully",
+    data: students,
+  });
+};
+
+export const showMentorDetail = async (req, res) => {
+  const { id } = req.params;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid mentor id",
+    });
+  }
+
+  const mentor = await User.findById(id);
+
+  if (!mentor || mentor.role !== "mentor") {
+    return res.status(404).json({
+      success: false,
+      message: "Mentor not found",
+    });
+  }
+
+  const [profile, connections] = await Promise.all([
+    MentorProfile.findOne({ user: id }),
+    ConnectionRequest.find({ mentor: id })
+      .populate("student", "name email exam isApproved")
+      .sort({ createdAt: -1 }),
+  ]);
+
+  return res.status(200).json({
+    success: true,
+    message: "Mentor details fetched successfully",
+    data: {
+      mentor,
+      profile,
+      connections,
+    },
+  });
+};
+
+export const showStudentDetail = async (req, res) => {
+  const { id } = req.params;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid student id",
+    });
+  }
+
+  const student = await User.findById(id);
+
+  if (!student || student.role !== "student") {
+    return res.status(404).json({
+      success: false,
+      message: "Student not found",
+    });
+  }
+
+  const [profile, connections] = await Promise.all([
+    StudentProfile.findOne({ user: id }),
+    ConnectionRequest.find({ student: id })
+      .populate("mentor", "name email exam isApproved")
+      .sort({ createdAt: -1 }),
+  ]);
+
+  return res.status(200).json({
+    success: true,
+    message: "Student details fetched successfully",
+    data: {
+      student,
+      profile,
+      connections,
+    },
+  });
+};
+
+export const deleteStudent = async (req, res) => {
+  const { id } = req.params;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid student id",
+    });
+  }
+
+  const student = await User.findById(id);
+
+  if (!student || student.role !== "student") {
+    return res.status(404).json({
+      success: false,
+      message: "Student not found",
+    });
+  }
+
+  const profile = await StudentProfile.findOneAndDelete({ user: id });
+
+  if (profile?.photo?.publicId) {
+    await deleteCloudinaryImage(profile.photo.publicId);
+  }
+
+  await ConnectionRequest.deleteMany({ student: id });
+  await User.findByIdAndDelete(id);
+
+  return res.status(200).json({
+    success: true,
+    message: "Student deleted successfully",
   });
 };
