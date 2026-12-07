@@ -693,7 +693,7 @@ export const deleteNotice = async (req, res) => {
   };
 
   let notice = await Notice.findById(id);
-  if (!req.user.role === "admin" && !notice.createdBy.equals(req.user._id)) {
+  if (req.user.role !== "admin" && !notice.createdBy.equals(req.user._id)) {
     return res.status(403).json({
       success: false,
       message: "You are not allowed to delete this Notice",

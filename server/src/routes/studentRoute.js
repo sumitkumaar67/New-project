@@ -13,5 +13,6 @@ router.get("/getMyConnectedMentors",requireAuth, wrapAsync(getMyConnectedMentors
 router.put("/connnect/mentor/:id", requireAuth, wrapAsync(sendConnectionRequest));
 router.get("/allMentors", requireAuth,wrapAsync(getMentorList));
 router.put("/update/profile/:id", requireAuth,uploadProfileImage,validateBody(studentProfileSchema),wrapAsync(updateMyProfile));
+router.get("/getRecentActivity", requireAuth,wrapAsync(getRecentActivity));
 
 export default router;

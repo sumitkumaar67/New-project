@@ -2,7 +2,7 @@ import Chapter from "../models/chapter.js";
 import Exam from "../models/Exam.js";
 import Subject from "../models/subject.js";
 import Resource from "../models/resource.js"
-
+import { trackRecentChapter } from "./recentController.js";
 export const showExamCards = async (req,res)=>{
 const exams = (await Exam.find({}))
 // .sort({
@@ -100,6 +100,11 @@ export const fetchChapter = async (req, res) => {
       message: "Chapter not found",
     });
   }
+  if (req.user.role === "student") {
+  trackRecentChapter(req.user._id, id).catch((err) =>
+    console.error("Recent tracking failed:", err.message)
+  );
+}
 
   return res.status(200).json({
     success: true,

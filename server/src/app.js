@@ -10,11 +10,14 @@ import rateLimit from "express-rate-limit";
 import mentorRoute from "./routes/mentorRoute.js";
 import studentRoute from "./routes/studentRoute.js";
 import connectionRoute from "./routes/connectionRequestRoutes.js";
+import recentRoute from "./routes/recentRoute.js";
+import { notFound, errorHandler } from "./middleware/errorHandler.js";
 const app = express(); 
 app.use(helmet());
-// app.use(cors.({
-//     origin:process.env.CLIENT_URL
-// }));
+app.use(cors({
+  origin:process.env.CLIENT_URL,
+  credentials: true
+}));
 app.use(express.json());
 app.use(morgan("dev"));
 
@@ -44,5 +47,9 @@ app.use("/api", noticeAndLibraryRoute);
 app.use("/api", mentorRoute);
 app.use("/api",studentRoute);
 app.use("/api",connectionRoute);
+app.use("/api", recentRoute);
 
+
+app.use(notFound);
+app.use(errorHandler);
 export default app;
