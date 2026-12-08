@@ -6,6 +6,7 @@ import { uploadProfileImage } from "../utilis/imageHelper.js";
 import { wrapAsync } from "../utilis/wrapAsync.js";
 import { sendConnectionRequest } from "../controllers/connectionController.js";
 import { studentProfileSchema } from "../validators/studentValidator.js";
+import {getRecentActivity} from "../controllers/recentController.js";
 const router = express.Router();
 
 router.get( "/getMyProfile",requireAuth,wrapAsync(getMyProfile));
