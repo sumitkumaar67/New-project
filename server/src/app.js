@@ -35,7 +35,7 @@ const globalRateLimiter = rateLimit({
 app.use("/api", globalRateLimiter);
 
 app.get("/api/health",(req,res)=>{
-    res.json({statu:"ok"});
+    res.json({status:"ok"});
 });
 app.get("/",(req,res)=>{
     res.send("Hare Krishna, Hare Krishna, Krishna Krishna Hare Hare , Hare Rama Hare Rama , Rama Rama Hare Hare ");
