@@ -22,7 +22,7 @@ export const requireAuth = async (req, res, next) => {
         message: "Authentication required",
       });
     }
-
+//For blocking student
     if(user.role === "student" && user.isApproved===false){
       return res.status(400).json({
         success:false,
@@ -43,12 +43,8 @@ export const requireAdmin = async (req,res)=>{
       });
     }
     next();
-
 }
 ;
-
-
-
 export const requireApprovedMentorOrAdmin = (req, res, next) => {
   const isAdmin = req.user.role === "admin";
 
